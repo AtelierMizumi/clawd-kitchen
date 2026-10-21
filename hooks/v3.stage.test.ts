@@ -340,3 +340,31 @@ describe('changing the ingredient on the board', () => {
     expect(bad.slice(0, 5)).toEqual([])
   })
 })
+
+describe('the board giving under the blow, on the stage', () => {
+  const LEG = (V3.frames.table.pixels as readonly (number | null)[])[2 * V3.frames.table.width + 2] as number
+  test('on the impact the table top, the food and the pile drop a block and the legs are covered', () => {
+    const s = typed([0], [WORK + 40])
+    const start = WORK + 40
+    const before = stageCanvas(ms(start + 6), s)
+    const hit = stageCanvas(ms(start + 7), s)
+    const x = 2 * 11 // a leg's column (the table's second block)
+    expect([px(before, x, 26), px(before, x, 28)]).toEqual([TABLE_TOP, LEG])
+    expect(px(hit, x, 26)).not.toBe(TABLE_TOP)
+    expect(px(hit, x, 28)).toBe(TABLE_TOP) // the top sits where the leg's top was
+    // the food is a block lower too
+    const food = colour('food_carrot', 0)
+    const rowOf = (c: ReturnType<typeof stageCanvas>) => {
+      for (let y = 0; y < c.height; y++) for (let xx = 2 * 16; xx < 2 * 24; xx++) if (px(c, xx, y) === food) return y
+      return -1
+    }
+    expect(rowOf(hit)).toBe(rowOf(before) + 2)
+  })
+
+  test('a frame later, at the kick, everything is back', () => {
+    const s = typed([0], [WORK + 40])
+    const start = WORK + 40
+    expect(JSON.stringify(stageCanvas(ms(start + 10), s).px.slice(26 * 160, 30 * 160))).toContain(String(TABLE_TOP))
+    expect(px(stageCanvas(ms(start + 10), s), 2 * 11, 26)).toBe(TABLE_TOP)
+  })
+})

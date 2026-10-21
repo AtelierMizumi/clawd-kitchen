@@ -52,6 +52,12 @@ export { blinkAt } from './idle'
 const ingredientOfBatch = (b: number) => INGREDIENTS[b % INGREDIENTS.length]!
 const ingredientOf = (i: number) => ingredientOfBatch(Math.floor(i / PILE_SIZE))
 
+/** Rows `from` to `to` (exclusive) of a frame. */
+const cropRows = (frame: string, from: number, to: number): Sprite => {
+  const s = F[frame]!
+  return { width: s.width, height: to - from, pixels: s.pixels.slice(from * s.width, to * s.width) }
+}
+
 /** The first `width` pixel columns of a frame. */
 const cropLeft = (frame: string, width: number): Sprite => {
   const s = F[frame]!
@@ -123,8 +129,12 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   }
 
   // The table, the food on its board, and the slices that have landed.
-  const [tx, ty] = [TABLE[0] * BLOCK + table, TABLE[1] * BLOCK]
-  blitPx(c, 'table', tx, ty)
+  // Under the blow the board gives: the top, the food and the pile drop a block and the legs stay, covered.
+  const bump = view.bump ? BLOCK : 0
+  const [tx, ty] = [TABLE[0] * BLOCK + table, TABLE[1] * BLOCK + bump]
+  const tableFrame = F.table!
+  draw(c, cropRows('table', tableFrame.height / 2, tableFrame.height), tx, TABLE[1] * BLOCK + BLOCK)
+  draw(c, cropRows('table', 0, tableFrame.height / 2), tx, ty)
   // The food on the board. As the ingredient changes the old pile slides off and falls, the board is bare a moment, and
   // the new food pops in: small, too big (a block higher), then right.
   const batch = Math.floor(view.landed / PILE_SIZE)

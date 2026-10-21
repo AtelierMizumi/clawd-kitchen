@@ -382,3 +382,18 @@ describe('changing the ingredient', () => {
     expect(viewAt(s, t(WORK + 80 + 40)).landed).toBe(3)
   })
 })
+
+describe('the board giving under the blow', () => {
+  test('bump is true exactly on the impact and hit-stop frames of a chop', () => {
+    const s = session([0], [WORK + 40])
+    const start = WORK + 40
+    // raise 0-3, hang 4-5, strike 6, impact 7, hit-stop 8-9, kick 10
+    for (let f = start; f < start + 14; f++) expect([f - start, viewAt(s, t(f)).bump]).toEqual([f - start, f - start >= 7 && f - start <= 9])
+  })
+
+  test('it is false between chops and before the table is in', () => {
+    const s = session([0])
+    for (let f = 0; f < WORK; f++) expect(viewAt(s, t(f)).bump).toBe(false)
+    expect(viewAt(createTyping(), t(5)).bump).toBe(false)
+  })
+})

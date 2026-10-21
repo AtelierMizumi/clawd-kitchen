@@ -281,6 +281,8 @@ export type View = {
   slices: { age: number; rise: number; index: number }[]
   /** Slices on the pile now (it starts again at 0 as the ingredient changes). */
   pile: number
+  /** The board gives under the blow: on the impact and hit-stop frames. */
+  bump: boolean
   /** Every slice that has landed since the table came. */
   landed: number
   /** The ingredient changing, `age` frames since the pile filled; null otherwise. */
@@ -295,7 +297,7 @@ const STANCE: Record<'ready' | 'rest', Partial<Pose>> = {
 export const viewAt = (s: Typing, ms: number): View => {
   const f = frameAt(ms)
   const st = settle(s, f)
-  const base = { chop: null, stance: null, slices: [], pile: 0, landed: 0, change: null, beat: null, pose: null }
+  const base = { chop: null, stance: null, slices: [], pile: 0, landed: 0, change: null, bump: false, beat: null, pose: null }
   if (st.pull === null) return { ...base, stage: 'away', table: TABLE_AWAY }
 
   const slices = st.plays.flatMap((p, i) => {
@@ -330,7 +332,7 @@ export const viewAt = (s: Typing, ms: number): View => {
   if (play) {
     const frame = f - play.start
     const b = sampleSheet(chopSheet(play.kind, play.n), frame, { loop: false })
-    return { ...base, ...withFx, stage: 'work', table: 0, beat: b.name, pose: b.pose, chop: { kind: play.kind, frame, n: play.n } }
+    return { ...base, ...withFx, stage: 'work', table: 0, beat: b.name, pose: b.pose, bump: b.name === 'impact' || b.name === 'hitstop', chop: { kind: play.kind, frame, n: play.n } }
   }
   const stance = f < st.lastAsk + READY_FRAMES ? 'ready' : 'rest'
   return { ...base, ...withFx, stage: 'work', table: 0, stance, pose: STANCE[stance] }
