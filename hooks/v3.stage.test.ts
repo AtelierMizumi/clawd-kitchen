@@ -9,7 +9,7 @@ import type { Typing } from './v3/chop'
 import { fidgetAt, idleAt } from './v3/idle'
 import { MOOD_NAMES, WAKE_FRAMES } from './v3/moods'
 import type { MoodName } from './v3/moods'
-import { COLUMNS, ROWS, blinkAt, pace, stageCanvas, stageCells } from './v3/stage'
+import { COLUMNS, ROWS, blinkAt, cropCells, cropStart, pace, stageCanvas, stageCells } from './v3/stage'
 
 describe('the stage', () => {
   test('is 80 columns by 16 rows', () => {
@@ -441,5 +441,47 @@ describe('waking and greeting on the stage', () => {
       }
     }
     expect(bad.slice(0, 5)).toEqual([])
+  })
+})
+
+describe('narrow terminals', () => {
+  test('the window is centred on column 36, so Clawd, the stove, the pile and the food stay in: 48 starts at column 12, 60 at 6, 70 and up at 0', () => {
+    expect(cropStart(48)).toBe(12)
+    expect(cropStart(60)).toBe(6)
+    expect(cropStart(70)).toBe(1)
+    expect(cropStart(79)).toBe(0)
+    expect(cropStart(80)).toBe(0)
+  })
+
+  test('a window is never wider than the stage or narrower than a column, and always inside it', () => {
+    for (let n = 1; n <= 120; n++) {
+      const from = cropStart(n)
+      expect(from).toBeGreaterThanOrEqual(0)
+      expect(from + Math.min(n, 80)).toBeLessThanOrEqual(80)
+    }
+  })
+
+  test('a cropped band is the matching columns of the full band, row by row', () => {
+    const full = stageCells(ms(50))
+    for (const n of [48, 60, 79]) {
+      const cropped = stageCells(ms(50), createTyping(), {}, n)
+      expect(cropped.length).toBe(16 * n * 3)
+      const from = cropStart(n)
+      for (let r = 0; r < 16; r++) {
+        for (let col = 0; col < n; col++) {
+          for (let i = 0; i < 3; i++) expect(cropped[(r * n + col) * 3 + i]).toBe(full[(r * 80 + from + col) * 3 + i]!)
+        }
+      }
+    }
+  })
+
+  test('at 80 columns or more nothing is cut', () => {
+    expect(Array.from(stageCells(ms(50), createTyping(), {}, 80))).toEqual(Array.from(stageCells(ms(50))))
+    expect(Array.from(stageCells(ms(50), createTyping(), {}, 200))).toEqual(Array.from(stageCells(ms(50))))
+  })
+
+  test('cropCells takes whole rows of the given width from a column', () => {
+    const cells = Uint32Array.from({ length: 2 * 4 * 3 }, (_, i) => i) // 4 columns, 2 rows
+    expect(Array.from(cropCells(cells, 4, 1, 2))).toEqual([3, 4, 5, 6, 7, 8, 15, 16, 17, 18, 19, 20])
   })
 })

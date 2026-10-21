@@ -112,9 +112,9 @@
 - Modify: `hooks/v3/stage.ts` (`cropCells(cells: Uint32Array, from: number, columns: number): Uint32Array`, `cropStart(columns: number): number`, `stageCells(ms, typing, scene, columns = COLUMNS)`), `hooks/register.tsx` (`drawsV3` when `bodyColumns >= 48`, draw `min(80, bodyColumns)` columns)
 - Test: `hooks/v3.stage.test.ts`
 
-**Interfaces:** Produces `cropStart(n) = clamp(40 - floor(n / 2), 0, 80 - n)`; `stageCells(..., columns)` returns `16 * columns * 3` values equal to the matching columns of the full stage.
+**Interfaces:** Produces `cropStart(n) = clamp(36 - floor(n / 2), 0, 80 - n)`; `stageCells(..., columns)` returns `16 * columns * 3` values equal to the matching columns of the full stage.
 
-- [ ] **Step 1: Failing tests.** `'cropStart keeps Clawd, the stove and the near table in: 48 starts at 16, 79 at 1, 80 at 0'`, `'a cropped band is the matching columns of the full band, row by row'` (for 48, 60, 79), `'below 48 or above 80 it clamps'`.
+- [ ] **Step 1: Failing tests.** `'cropStart keeps Clawd, the stove and the near table in: 48 starts at 12, 60 at 6, 79 and 80 at 0'`, `'a cropped band is the matching columns of the full band, row by row'` (for 48, 60, 79), `'below 48 or above 80 it clamps'`.
 - [ ] **Step 2: Run; FAIL.**
 - [ ] **Step 3: Implement** the crop; in register, pass the width and use it in `Raster`'s `columns`; v2 only below 48.
 - [ ] **Step 4: Run all; PASS.** Render a 48-column strip.

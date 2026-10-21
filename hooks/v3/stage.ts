@@ -15,6 +15,8 @@ import type { MoodName } from './moods'
 import { frameAt } from './time'
 
 export const COLUMNS = 80
+/** Narrower than this the stage is not shown (v2 takes over, then nothing). Between this and COLUMNS it is cropped. */
+export const MIN_COLUMNS = 48
 export const ROWS = 16
 const WIDTH = COLUMNS * 2
 const HEIGHT = ROWS * 2
@@ -216,8 +218,22 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   return c
 }
 
-/** The band's cells `ms` into the stage's life. */
-export const stageCells = (ms: number, typing: Typing = createTyping(), scene: Scene = {}): Uint32Array => toCells(stageCanvas(ms, typing, scene))
+/** Where a window `columns` wide starts on the 80-column stage: centred on column 36, so Clawd, the stove, the pile and the food stay in. */
+export const cropStart = (columns: number): number => Math.max(0, Math.min(COLUMNS - Math.min(columns, COLUMNS), 36 - Math.floor(columns / 2)))
+
+/** `columns` columns from column `from` of cells that are `total` columns wide, row by row. */
+export const cropCells = (cells: Uint32Array, total: number, from: number, columns: number): Uint32Array => {
+  const rows = cells.length / 3 / total
+  const out = new Uint32Array(rows * columns * 3)
+  for (let r = 0; r < rows; r++) out.set(cells.subarray((r * total + from) * 3, (r * total + from + columns) * 3), r * columns * 3)
+  return out
+}
+
+/** The band's cells `ms` into the stage's life, cropped to `columns` when the terminal is narrower than the stage. */
+export const stageCells = (ms: number, typing: Typing = createTyping(), scene: Scene = {}, columns: number = COLUMNS): Uint32Array => {
+  const cells = toCells(stageCanvas(ms, typing, scene))
+  return columns >= COLUMNS ? cells : cropCells(cells, COLUMNS, cropStart(columns), columns)
+}
 
 /** Measures the gaps between real redraws, keeping the last `keep`. */
 export const pace = (keep = 240) => {

@@ -31,7 +31,8 @@ the leg stubs are covered: the knife seems to press in. A `bump` flag on the vie
 ## 3. Narrow terminals (48 to 79 columns)
 
 The stage crops to the terminal's width instead of falling back to v2: a window of `n` columns starting at
-`clamp(40 - floor(n/2), 0, 80 - n)`, so Clawd, the stove and the nearer half of the table stay in. Below 48 columns, v2 then
+`clamp(36 - floor(n/2), 0, 80 - n)` (centred on column 36), so Clawd, the stove, the pile and the food stay in (it was first
+centred on 40, which cut the pile off at 48 columns). Below 48 columns, v2 then
 nothing, as before. `stageCells(ms, typing, scene, columns)` returns the cropped cells.
 
 ## 4. A bigger pot

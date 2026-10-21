@@ -55,6 +55,8 @@ export const register: Register = on => {
   // The v3 typing mood: the table and the chops, asked for by key presses (times are ms into the stage's life).
   let typing: Typing = createTyping()
   // The mood of the turn the stage is showing, and when it began (ms into the stage's life): each mood plays from its start.
+  // How many columns of the stage the terminal has room for (80 whole, 48 to 79 cropped).
+  let v3Columns = v3.COLUMNS
   let v3Mood: Mood = 'idle'
   let v3Prev: Mood = 'idle'
   let v3MoodSince = 0
@@ -111,7 +113,7 @@ export const register: Register = on => {
 
   const draw = (now: number, stage3 = drawsV3) => {
     if (!stage3) return render(momentAt(now))
-    return { columns: v3.COLUMNS, rows: v3.ROWS, cells: encodeCells(v3.stageCells(now - v3StartedAt, typing, v3Scene(now))) }
+    return { columns: v3Columns, rows: v3.ROWS, cells: encodeCells(v3.stageCells(now - v3StartedAt, typing, v3Scene(now), v3Columns)) }
   }
 
   /** One v3 frame: what the band shows now, or nothing when it has not changed or v3 is not drawn. */
@@ -231,7 +233,7 @@ export const register: Register = on => {
       $.ui.invalidate('ui.render')
       return {
         text: isV3
-          ? `Clawd v3 stage on (${v3.COLUMNS}x${v3.ROWS}, 24 fps); it needs ${v3.COLUMNS} columns and shows v2 below that. \`/clawd v2\` switches back.`
+          ? `Clawd v3 stage on (${v3.COLUMNS}x${v3.ROWS}, 24 fps); it is cropped between ${v3.MIN_COLUMNS} and ${v3.COLUMNS} columns and shows v2 below that. \`/clawd v2\` switches back.`
           : 'Back to the v2 kitchen.',
       }
     }
@@ -257,8 +259,9 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey || e.surface !== 'terminal') return next(e)
     const now = await $.clock.now()
-    // Too narrow for the v3 stage: show v2 instead (the cropped narrow stage is not built yet).
-    drawsV3 = isV3 && e.props.bodyColumns >= v3.COLUMNS
+    // Too narrow even for the cropped v3 stage: show v2 instead.
+    drawsV3 = isV3 && e.props.bodyColumns >= v3.MIN_COLUMNS
+    v3Columns = Math.min(v3.COLUMNS, e.props.bodyColumns)
     const { columns, rows, cells } = draw(now)
     if (e.props.bodyColumns < columns) return next(e)
     band = e.requestId
