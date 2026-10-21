@@ -7,7 +7,7 @@ import { V3 } from '../gen/v3'
 import { createCanvas, draw, toCells } from '../lib/raster'
 import type { Canvas, Sprite } from '../lib/raster'
 import { drawClawd, pose } from './clawd'
-import { LEAVE_FRAMES, createTyping, viewAt } from './chop'
+import { LEAVE_FRAMES, PILE_SIZE, createTyping, viewAt } from './chop'
 import type { Typing, View } from './chop'
 import { blinkAt, breathAt, idleAt } from './idle'
 import { MOOD_NAMES, moodAt } from './moods'
@@ -48,8 +48,17 @@ const blitPx = (c: Canvas, frame: string, x: number, y: number) => draw(c, F[fra
 
 export { blinkAt } from './idle'
 
-/** The ingredient of the `i`th slice thrown: a new one every time the pile is full. */
-const ingredientOf = (i: number) => INGREDIENTS[Math.floor(i / PILE.length) % INGREDIENTS.length]!
+/** The ingredient of the `b`th batch (a pile's worth), and of the `i`th slice thrown: a new one every time the pile is full. */
+const ingredientOfBatch = (b: number) => INGREDIENTS[b % INGREDIENTS.length]!
+const ingredientOf = (i: number) => ingredientOfBatch(Math.floor(i / PILE_SIZE))
+
+/** The first `width` pixel columns of a frame. */
+const cropLeft = (frame: string, width: number): Sprite => {
+  const s = F[frame]!
+  const pixels: (number | null)[] = []
+  for (let y = 0; y < s.height; y++) for (let x = 0; x < width; x++) pixels.push(s.pixels[y * s.width + x] ?? null)
+  return { width, height: s.height, pixels }
+}
 
 /** Where a slice in the air is, in pixels: from under the blade to its place on the pile, rising and falling on the way. */
 const slicePx = (table: number, age: number, rise: number, index: number): [number, number] => {
@@ -116,11 +125,26 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   // The table, the food on its board, and the slices that have landed.
   const [tx, ty] = [TABLE[0] * BLOCK + table, TABLE[1] * BLOCK]
   blitPx(c, 'table', tx, ty)
-  blitPx(c, `food_${ingredientOf(Math.max(0, view.pile - 1))}`, tx + FOOD[0] * BLOCK, ty + FOOD[1] * BLOCK)
-  const landed = view.pile % PILE.length || (view.pile > 0 ? PILE.length : 0)
-  for (let i = 0; i < landed; i++) {
+  // The food on the board. As the ingredient changes the old pile slides off and falls, the board is bare a moment, and
+  // the new food pops in: small, too big (a block higher), then right.
+  const batch = Math.floor(view.landed / PILE_SIZE)
+  const age = view.change?.age ?? null
+  const [fx, fy] = [tx + FOOD[0] * BLOCK, ty + FOOD[1] * BLOCK]
+  if (age === null || age >= 14) blitPx(c, `food_${ingredientOfBatch(batch)}`, fx, fy)
+  else if (age < 8) blitPx(c, `food_${ingredientOfBatch(batch - 1)}`, fx, fy)
+  else if (age >= 12) blitPx(c, `food_${ingredientOfBatch(batch)}`, fx, fy - BLOCK)
+  else if (age >= 10) {
+    draw(c, cropLeft(`food_${ingredientOfBatch(batch)}`, 8), fx, fy)
+    blitPx(c, 'pop', fx + 2 * BLOCK, fy - 2 * BLOCK)
+  }
+  if (age !== null && age < 8) {
+    const dx = -BLOCK * Math.min(age + 1, 4)
+    const dy = age >= 4 ? BLOCK * (age - 3) : 0
+    for (const [pc, pr] of PILE) blitPx(c, `slice_${ingredientOfBatch(batch - 1)}`, tx + pc * BLOCK + dx, ty + pr * BLOCK + dy)
+  }
+  for (let i = 0; i < view.pile; i++) {
     const [pc, pr] = PILE[i]!
-    blitPx(c, `slice_${ingredientOf(view.pile - 1)}`, tx + pc * BLOCK, ty + pr * BLOCK)
+    blitPx(c, `slice_${ingredientOfBatch(batch)}`, tx + pc * BLOCK, ty + pr * BLOCK)
   }
 
   // After a leave, or a mood, he starts his idling afresh, so he does not begin in the middle of a fidget.

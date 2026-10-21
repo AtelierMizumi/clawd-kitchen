@@ -338,3 +338,47 @@ describe('leaving', () => {
     expect(viewAt(s, t(WORK + 1)).stage).toBe('leave')
   })
 })
+
+describe('changing the ingredient', () => {
+  /** A session of `n` chops, one every 40 frames after the pull. */
+  const chops = (n: number) => session([0], ...Array.from({ length: n - 1 }, (_, i) => [WORK + 40 + i * 40] as [number]))
+  /** The first frame on which `landed` reaches `count`. */
+  const landing = (s: Typing, count: number) => {
+    for (let f = 0; f < 2000; f++) if (viewAt(s, t(f)).landed >= count) return f
+    throw new Error(`no landing ${count}`)
+  }
+
+  test('when the 8th slice lands the ingredient changes: age 0 that frame, age 15 fifteen on, over after', () => {
+    const s = chops(10)
+    const f = landing(s, 8)
+    expect(viewAt(s, t(f - 1)).change).toBeNull()
+    expect(viewAt(s, t(f)).change).toEqual({ age: 0 })
+    expect(viewAt(s, t(f + 15)).change).toEqual({ age: 15 })
+    expect(viewAt(s, t(f + 16)).change).toBeNull()
+  })
+
+  test('the pile on the board starts again from nothing as the change begins', () => {
+    const s = chops(10)
+    const f = landing(s, 8)
+    expect(viewAt(s, t(f - 1)).pile).toBe(7)
+    expect(viewAt(s, t(f)).pile).toBe(0)
+    expect(viewAt(s, t(f)).landed).toBe(8)
+  })
+
+  test('the 16th slice starts a second change', () => {
+    const s = chops(18)
+    const f = landing(s, 16)
+    expect(viewAt(s, t(f)).change).toEqual({ age: 0 })
+    expect(viewAt(s, t(f - 1)).change).toBeNull()
+  })
+
+  test('there is no change before the 8th slice, and none for a session that has not got there', () => {
+    const s = chops(5)
+    for (let f = 0; f < 400; f++) expect(viewAt(s, t(f)).change).toBeNull()
+  })
+
+  test('landed counts every slice that has landed, as the pile did before', () => {
+    const s = session([0], [WORK + 40], [WORK + 80])
+    expect(viewAt(s, t(WORK + 80 + 40)).landed).toBe(3)
+  })
+})

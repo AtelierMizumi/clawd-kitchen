@@ -107,6 +107,10 @@ const lengthOf = (p: Play) => sheetLength(chopSheet(p.kind, p.n))
 const recoverFrom = (p: Play) => framesBefore(chopSheet(p.kind, p.n), 'recover')
 const kickAt = (p: Play) => framesBefore(chopSheet(p.kind, p.n), 'kick')
 
+/** The pile holds this many slices; when the last lands the ingredient changes, over CHANGE_FRAMES. */
+export const PILE_SIZE = 8
+export const CHANGE_FRAMES = 16
+
 /** How high a flying slice is above the line from the knife to the pile, by frames in the air: slowest near the top. */
 const RISE = [2, 5, 7, 8, 8, 7, 5, 3] as const
 
@@ -275,8 +279,12 @@ export type View = {
   stance: 'ready' | 'rest' | null
   /** Slices in the air. */
   slices: { age: number; rise: number; index: number }[]
-  /** Slices on the pile. */
+  /** Slices on the pile now (it starts again at 0 as the ingredient changes). */
   pile: number
+  /** Every slice that has landed since the table came. */
+  landed: number
+  /** The ingredient changing, `age` frames since the pile filled; null otherwise. */
+  change: { age: number } | null
 }
 
 const STANCE: Record<'ready' | 'rest', Partial<Pose>> = {
@@ -287,19 +295,23 @@ const STANCE: Record<'ready' | 'rest', Partial<Pose>> = {
 export const viewAt = (s: Typing, ms: number): View => {
   const f = frameAt(ms)
   const st = settle(s, f)
-  const base = { chop: null, stance: null, slices: [], pile: 0, beat: null, pose: null }
+  const base = { chop: null, stance: null, slices: [], pile: 0, landed: 0, change: null, beat: null, pose: null }
   if (st.pull === null) return { ...base, stage: 'away', table: TABLE_AWAY }
 
   const slices = st.plays.flatMap((p, i) => {
     const age = f - (p.start + kickAt(p))
     return age >= 0 && age < SLICE_FRAMES ? [{ age, rise: RISE[age]!, index: st.landed + i }] : []
   })
-  const pile = st.landed + st.plays.filter(p => f >= p.start + kickAt(p) + SLICE_FRAMES).length
-  const withFx = { slices, pile }
+  const lands = st.plays.map((p, i) => ({ count: st.landed + i + 1, at: p.start + kickAt(p) + SLICE_FRAMES }))
+  const landed = st.landed + lands.filter(l => f >= l.at).length
+  const full = lands.filter(l => l.count % PILE_SIZE === 0 && f >= l.at).pop()
+  const change = full && f - full.at < CHANGE_FRAMES ? { age: f - full.at } : null
+  const pile = landed % PILE_SIZE
+  const withFx = { slices, pile, landed, change }
 
   if (st.leaveAt !== null && f >= st.leaveAt) {
     const at = f - st.leaveAt
-    if (at >= LEAVE_FRAMES) return { ...base, pile, stage: 'away', table: TABLE_AWAY } // the pile stays on the board
+    if (at >= LEAVE_FRAMES) return { ...base, pile, landed, stage: 'away', table: TABLE_AWAY } // the pile stays on the board
     const table = tablePx(1 - LEAVE_PROGRESS[at]!)
     const b = sampleSheet(LEAVE, at, { loop: false })
     const pose = b.name === 'push' ? { ...follow(table), ...b.pose } : b.pose

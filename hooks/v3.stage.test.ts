@@ -280,3 +280,63 @@ describe('the ten-block pot', () => {
     for (let f = 6; f < 54; f += 3) for (const x of xs(f)) expect([f, x >= 94 && x <= 109]).toEqual([f, true])
   })
 })
+
+describe('changing the ingredient on the board', () => {
+  const chops = (n: number) => typed([0], ...Array.from({ length: n - 1 }, (_, i) => [WORK + 40 + i * 40] as [number]))
+  const landingOf = (s: Typing, count: number) => {
+    for (let f = 0; f < 2000; f++) if (viewAt(s, ms(f)).landed >= count) return f
+    throw new Error('never landed')
+  }
+  const CUCUMBER = colour('food_cucumber', 0)
+  const FOOD_X0 = 2 * 16 // the food starts at column 16
+  /** Pixels of a colour in a box. */
+  const inBox = (f: number, s: Typing, v: number, x0: number, y0: number, x1: number, y1: number) => count(stageCanvas(ms(f), s), c => c === v, x0, y0, x1, y1)
+  const topOf = (f: number, s: Typing, v: number) => {
+    const c = stageCanvas(ms(f), s)
+    for (let y = 0; y < c.height; y++) for (let x = FOOD_X0; x < FOOD_X0 + 16; x++) if (px(c, x, y) === v) return y
+    return -1
+  }
+
+  test('the old pile slides left, then falls, and is gone by age 8', () => {
+    const s = chops(8)
+    const f = landingOf(s, 8)
+    const pile = (age: number) => inBox(f + age, s, CARROT, 0, 18, 32, 32)
+    expect(pile(0)).toBeGreaterThan(0)
+    expect(pile(3)).toBeGreaterThan(0)
+    expect(pile(7)).toBeGreaterThan(0)
+    expect(pile(8)).toBe(0)
+    expect(pile(12)).toBe(0)
+  })
+
+  test('the old food stays until age 8, then the board is bare, then the new food pops in small, too big and right', () => {
+    const s = chops(8)
+    const f = landingOf(s, 8)
+    const carrotFood = (age: number) => inBox(f + age, s, CARROT, FOOD_X0, 18, FOOD_X0 + 16, 28)
+    const cucumber = (age: number) => inBox(f + age, s, CUCUMBER, FOOD_X0, 14, FOOD_X0 + 16, 28)
+    expect(carrotFood(4)).toBeGreaterThan(0)
+    expect(carrotFood(7)).toBeGreaterThan(0)
+    expect([carrotFood(8), cucumber(8)]).toEqual([0, 0])
+    expect([carrotFood(9), cucumber(9)]).toEqual([0, 0])
+    expect(cucumber(10)).toBeGreaterThan(0)
+    expect(cucumber(10)).toBeLessThan(cucumber(14)) // small: its first four columns only
+    expect(cucumber(12)).toBe(cucumber(14)) // too big is the full width...
+    expect(topOf(f + 12, s, CUCUMBER)).toBe(topOf(f + 14, s, CUCUMBER) - 2) // ...a block higher
+  })
+
+  test('afterwards the pile fills again, in the new ingredient', () => {
+    const s = chops(10)
+    const f = landingOf(s, 8)
+    const cucumberPile = inBox(f + 150, s, colour('slice_cucumber', 0), 20, 22, 32, 26)
+    expect(cucumberPile).toBeGreaterThan(0)
+  })
+
+  test('every cell keeps to two colours through two changes, with chops landing all the while', () => {
+    const s = typed([0], ...Array.from({ length: 19 }, (_, i) => [WORK + 40 + i * 20] as [number]))
+    const bad: string[] = []
+    for (let f = 0; f < WORK + 40 + 19 * 20 + 80; f++) {
+      const over = overColoured(stageCanvas(ms(f), s))
+      if (over.length > 0) bad.push(`frame ${f}: cell ${over[0]!.col},${over[0]!.row}`)
+    }
+    expect(bad.slice(0, 5)).toEqual([])
+  })
+})
