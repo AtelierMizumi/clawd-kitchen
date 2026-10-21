@@ -12,6 +12,7 @@ import { initialKitchen, kitchenStep, sinceArrived, sinceMood } from './lib/tabl
 import type { Kitchen } from './lib/table'
 import { ask, classifyEdit, createTyping, leave } from './v3/chop'
 import type { Typing } from './v3/chop'
+import { WAKE_FRAMES } from './v3/moods'
 import * as v3 from './v3/stage'
 
 const SCENE = 'comfy'
@@ -55,7 +56,11 @@ export const register: Register = on => {
   let typing: Typing = createTyping()
   // The mood of the turn the stage is showing, and when it began (ms into the stage's life): each mood plays from its start.
   let v3Mood: Mood = 'idle'
+  let v3Prev: Mood = 'idle'
   let v3MoodSince = 0
+  // Waking from sleep he is startled first (WAKE_FRAMES); a key that comes then waits, and chops once he is up.
+  let v3WakeUntil = 0
+  let v3Pending: 'key' | 'paste' | null = null
   let v3Timer: Timer | undefined
   const v3Pace = v3.pace()
   const STAGE = { plugin: 'clawd-kitchen', key: 'stage' } as const
@@ -95,10 +100,13 @@ export const register: Register = on => {
     sync(now)
     const mood = moodOf(state, now)
     if (mood !== v3Mood) {
+      v3Prev = v3Mood
       v3Mood = mood
       v3MoodSince = now - v3StartedAt
+      if (v3Prev === 'sleep') v3WakeUntil = v3MoodSince + (WAKE_FRAMES * 1000) / 24
     }
-    return { mood, moodSince: v3MoodSince, served: Math.max(0, served - 1) }
+    // He waves for the first moments of a session.
+    return { mood, moodSince: v3MoodSince, served: Math.max(0, served - 1), prev: v3Prev, greet: mood === 'idle' && now - v3StartedAt < 1500 }
   }
 
   const draw = (now: number, stage3 = drawsV3) => {
@@ -112,7 +120,13 @@ export const register: Register = on => {
     v3Pace.mark(now)
     // Typing is over (the box was emptied, a turn began, or no key for a while): the knife goes down and the table goes back.
     sync(now)
-    if (moodOf(state, now) !== 'typing') typing = leave(typing, now - v3StartedAt)
+    if (moodOf(state, now) !== 'typing') {
+      typing = leave(typing, now - v3StartedAt)
+      v3Pending = null
+    } else if (v3Pending !== null && now - v3StartedAt >= v3WakeUntil) {
+      typing = ask(typing, v3WakeUntil, v3Pending)
+      v3Pending = null
+    }
     const { cells } = draw(now)
     if (cells === shown) return undefined
     shown = cells
@@ -125,7 +139,10 @@ export const register: Register = on => {
     v3StartedAt = now
     typing = createTyping()
     v3Mood = 'idle'
+    v3Prev = 'idle'
     v3MoodSince = 0
+    v3WakeUntil = 0
+    v3Pending = null
     shown = ''
     v3Timer?.cancel()
     v3Timer = undefined
@@ -174,7 +191,11 @@ export const register: Register = on => {
     // Only while the mood is typing: keys pressed while a turn runs, or a dish is served, chop nothing.
     sync(now)
     const asked = classifyEdit(e)
-    if (asked && isV3 && moodOf(state, now) === 'typing') typing = ask(typing, now - v3StartedAt, asked)
+    if (asked && isV3 && moodOf(state, now) === 'typing') {
+      const at = now - v3StartedAt
+      if (at < v3WakeUntil) v3Pending = v3Pending === 'paste' ? 'paste' : asked // still waking: it waits
+      else typing = ask(typing, at, asked)
+    }
     return box
   })
 

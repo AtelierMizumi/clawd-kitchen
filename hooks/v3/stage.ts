@@ -10,7 +10,7 @@ import { drawClawd, pose } from './clawd'
 import { LEAVE_FRAMES, PILE_SIZE, createTyping, viewAt } from './chop'
 import type { Typing, View } from './chop'
 import { blinkAt, breathAt, fidgetAt, idleAt } from './idle'
-import { MOOD_NAMES, moodAt } from './moods'
+import { GREET_FRAMES, MOOD_NAMES, WAKE_FRAMES, greetAt, moodAt, wakeAt } from './moods'
 import type { MoodName } from './moods'
 import { frameAt } from './time'
 
@@ -85,12 +85,22 @@ const steam = (c: Canvas, f: number, from: number) => {
 }
 
 /** What the director tells the stage besides the typing: the mood of the turn, since when, and the answers served. */
-export type Scene = { mood?: MoodName | 'idle' | 'typing'; moodSince?: number; served?: number }
+export type Scene = {
+  mood?: MoodName | 'idle' | 'typing'
+  moodSince?: number
+  served?: number
+  /** The mood before this one: after sleep he is startled awake first. */
+  prev?: MoodName | 'idle' | 'typing'
+  /** At the start of a session: he waves. */
+  greet?: boolean
+}
 /** The thought bubble over his head, in blocks: two small bubbles lead up from the hat to the cloud. */
 const TAIL_SMALL: readonly [number, number] = [40, 6]
 const TAIL_BIG: readonly [number, number] = [41, 5]
 const CLOUD_GROW: readonly [number, number] = [43, 1]
 const CLOUD: readonly [number, number] = [41, 0]
+/** The "!" of a startled wake, beside his head. */
+const BANG: readonly [number, number] = [41, 2]
 /** The dish sits on the plate: the plate's row, in blocks, is 9 held and 7 raised. */
 const DISH_AT = { plate_hold: [46, 7], plate_up: [46, 5] } as const
 
@@ -107,9 +117,17 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   const f = frameAt(ms)
   const view = viewAt(typing, ms)
   // A mood plays once the table is away and the knife put down: its clock starts then, or when it began, if later.
+  // Leaving sleep he is startled for WAKE_FRAMES first; at the start of a session he waves.
   const leaveEnd = typing.leaveAt === null ? 0 : typing.leaveAt + LEAVE_FRAMES
+  const away = view.stage === 'away'
+  const woke = scene.prev === 'sleep' && scene.mood !== 'sleep'
   const sinceFrame = Math.max(frameAt(scene.moodSince ?? 0), leaveEnd)
-  const mood = view.stage === 'away' && scene.mood !== undefined && (MOOD_NAMES as readonly string[]).includes(scene.mood) ? moodAt(scene.mood as MoodName, f - sinceFrame, scene.served ?? 0) : null
+  const moodStart = sinceFrame + (woke ? WAKE_FRAMES : 0)
+  const isMood = scene.mood !== undefined && (MOOD_NAMES as readonly string[]).includes(scene.mood)
+  const moodView = away && isMood ? moodAt(scene.mood as MoodName, f - moodStart, scene.served ?? 0) : null
+  const wakeView = away && woke && f >= sinceFrame && f < moodStart ? wakeAt(f - sinceFrame) : null
+  const greetView = away && scene.greet && f < GREET_FRAMES && !isMood && !woke ? greetAt(f) : null
+  const mood = wakeView ?? (woke && f < moodStart ? null : moodView) ?? greetView
   const c = createCanvas(WIDTH, HEIGHT)
   const table = view.table
 
@@ -119,7 +137,7 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   blit(c, 'shelf', SHELF[0], SHELF[1])
   blit(c, 'stove', STOVE[0], STOVE[1])
   // After a leave, or a mood, he starts his idling afresh, so he does not begin in the middle of a fidget.
-  const idleStart = Math.max(leaveEnd, scene.mood === 'idle' || scene.mood === 'typing' ? frameAt(scene.moodSince ?? 0) : 0)
+  const idleStart = Math.max(leaveEnd, scene.mood === 'idle' || scene.mood === 'typing' ? frameAt(scene.moodSince ?? 0) + (woke ? WAKE_FRAMES : 0) : 0)
   const fidget = mood === null && view.pose === null ? fidgetAt(f - idleStart) : null
   const potState = mood?.pot ?? (fidget?.name === 'taste' ? 'open' : 'lid')
   blit(c, 'pot_body', POT[0], POT[1])
@@ -173,6 +191,7 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
     }
   }
   if (mood) {
+    if (mood.bang) blit(c, 'bang', BANG[0], BANG[1])
     if (mood.bubble >= 1) blit(c, 'tail_small', TAIL_SMALL[0], TAIL_SMALL[1])
     if (mood.bubble >= 2) blit(c, 'tail_big', TAIL_BIG[0], TAIL_BIG[1])
     if (mood.bubble === 3) blit(c, 'cloud_grow', CLOUD_GROW[0], CLOUD_GROW[1])

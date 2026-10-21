@@ -65,3 +65,4 @@ j 8FD3FF phone-screen
 + F4F6FF thought-white
 = A9B4D6 thought-outline
 t 5C6485 phone-back
+% FF4D4D alarm

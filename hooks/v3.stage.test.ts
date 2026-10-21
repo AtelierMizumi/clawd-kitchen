@@ -7,7 +7,7 @@ import { overColoured } from './lib/raster'
 import { ask, leave, createTyping, PULL_FRAMES, LEAVE_FRAMES, viewAt } from './v3/chop'
 import type { Typing } from './v3/chop'
 import { fidgetAt, idleAt } from './v3/idle'
-import { MOOD_NAMES } from './v3/moods'
+import { MOOD_NAMES, WAKE_FRAMES } from './v3/moods'
 import type { MoodName } from './v3/moods'
 import { COLUMNS, ROWS, blinkAt, pace, stageCanvas, stageCells } from './v3/stage'
 
@@ -394,6 +394,51 @@ describe('taste and whistle on the stage', () => {
     for (const f of frames(1080)) {
       const over = overColoured(stageCanvas(ms(f)))
       if (over.length > 0) bad.push(`frame ${f}: cell ${over[0]!.col},${over[0]!.row}`)
+    }
+    expect(bad.slice(0, 5)).toEqual([])
+  })
+})
+
+describe('waking and greeting on the stage', () => {
+  const BANG = colour('bang', 0)
+  const SCREEN2 = 0x8fd3ff
+
+  test('leaving sleep he is startled first and the next mood starts after it', () => {
+    const scene = { mood: 'thinking' as const, moodSince: ms(100), prev: 'sleep' as const }
+    const at = (f: number) => stageCanvas(ms(f), createTyping(), scene)
+    expect(count(at(100 + 3), v => v === BANG)).toBeGreaterThan(0)
+    expect(count(at(100 + 3), v => v === SCREEN2)).toBe(0)
+    expect(count(at(100 + WAKE_FRAMES + 12), v => v === BANG)).toBe(0)
+    expect(count(at(100 + WAKE_FRAMES + 12), v => v === SCREEN2)).toBeGreaterThan(0)
+  })
+
+  test('without a sleep before, there is no wake', () => {
+    const scene = { mood: 'thinking' as const, moodSince: ms(100), prev: 'idle' as const }
+    expect(count(stageCanvas(ms(103), createTyping(), scene), v => v === BANG)).toBe(0)
+  })
+
+  test('after the wake he idles afresh when the next mood is idle', () => {
+    // the wake ends on frame 120, a whole number of steam cycles (24 frames), so the rest of the room lines up
+    const scene = { mood: 'idle' as const, moodSince: ms(104), prev: 'sleep' as const }
+    expect(count(stageCanvas(ms(108), createTyping(), scene), v => v === BANG)).toBeGreaterThan(0)
+    const later = JSON.stringify(stageCanvas(ms(104 + WAKE_FRAMES + 5), createTyping(), scene).px)
+    expect(later).toBe(JSON.stringify(stageCanvas(ms(5), createTyping(), { mood: 'idle', moodSince: 0 }).px))
+  })
+
+  test('he greets at the start of a session: only while scene.greet is set, and only for 36 frames', () => {
+    const plain = (f: number) => JSON.stringify(stageCanvas(ms(f), createTyping(), { mood: 'idle', moodSince: 0 }).px)
+    const hello = (f: number) => JSON.stringify(stageCanvas(ms(f), createTyping(), { mood: 'idle', moodSince: 0, greet: true }).px)
+    expect(Array.from({ length: 12 }, (_, f) => hello(f) !== plain(f)).some(Boolean)).toBe(true)
+    expect(hello(40)).toBe(plain(40))
+  })
+
+  test('the wake and the greeting keep every cell to two colours', () => {
+    const bad: string[] = []
+    for (let f = 0; f < 60; f++) {
+      for (const scene of [{ mood: 'thinking' as const, moodSince: 0, prev: 'sleep' as const }, { mood: 'idle' as const, moodSince: 0, greet: true }]) {
+        const over = overColoured(stageCanvas(ms(f), createTyping(), scene))
+        if (over.length > 0) bad.push(`frame ${f}: cell ${over[0]!.col},${over[0]!.row}`)
+      }
     }
     expect(bad.slice(0, 5)).toEqual([])
   })

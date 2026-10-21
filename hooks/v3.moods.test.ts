@@ -4,7 +4,7 @@
 // a pure function of the frames since the mood began, on 24 fps sheets.
 import { describe, expect, test } from 'claude-code/testing'
 
-import { MOOD_NAMES, moodAt } from './v3/moods'
+import { GREET_FRAMES, MOOD_NAMES, WAKE_FRAMES, greetAt, moodAt, wakeAt } from './v3/moods'
 import type { MoodName, MoodView } from './v3/moods'
 import { pose } from './v3/clawd'
 
@@ -230,5 +230,39 @@ describe('sleep', () => {
     expect(z.some(p => p.size === 'big')).toBe(true)
     const track = v.slice(0, 20).map(f => f.zs[0]?.y).filter((y): y is number => y !== undefined)
     expect(track[track.length - 1]).toBeLessThan(track[0]!)
+  })
+})
+
+describe('waking up', () => {
+  test('it is startled for 16 frames: eyes open at once, he jumps with his arms up, the hat floats, and he lands', () => {
+    expect(WAKE_FRAMES).toBe(16)
+    const v = Array.from({ length: WAKE_FRAMES }, (_, k) => wakeAt(k))
+    for (const f of v) expect(() => pose(f.pose)).not.toThrow()
+    expect(v[0]!.pose.eyes).toBe('open')
+    expect(Math.max(...v.map(f => f.pose.lift ?? 0))).toBeGreaterThanOrEqual(6)
+    expect(v.some(f => f.pose.arms === 'up')).toBe(true)
+    expect(v.some(f => (f.pose.hat?.y ?? 0) < 0)).toBe(true)
+    expect(v.some(f => f.pose.body === 'squash')).toBe(true)
+    expect(v[WAKE_FRAMES - 1]!.pose.lift ?? 0).toBe(0)
+    expect(v[WAKE_FRAMES - 1]!.pose.arms ?? 'down').toBe('down')
+  })
+
+  test('a "!" shows over his head while he is startled, for the first ten frames', () => {
+    for (let k = 0; k < WAKE_FRAMES; k++) expect([k, wakeAt(k).bang]).toEqual([k, k < 10])
+  })
+
+  test('no other mood shows the "!"', () => {
+    for (const mood of MOOD_NAMES) for (let k = 0; k < 120; k++) expect(moodAt(mood, k).bang).toBe(false)
+  })
+})
+
+describe('saying hello', () => {
+  test('he waves for 36 frames: the arms go up and down on fours, happy while they are up', () => {
+    expect(GREET_FRAMES).toBe(36)
+    const v = Array.from({ length: GREET_FRAMES }, (_, k) => greetAt(k))
+    for (const f of v) expect(() => pose(f.pose)).not.toThrow()
+    expect(runs(v.map(f => f.pose.arms ?? 'down')).slice(0, 4).map(([, n]) => n)).toEqual([4, 4, 4, 4])
+    expect(v.filter(f => f.pose.arms === 'up').every(f => f.pose.eyes === 'happy')).toBe(true)
+    expect(v[GREET_FRAMES - 1]!.pose.arms ?? 'down').toBe('down')
   })
 })

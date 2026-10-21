@@ -40,11 +40,13 @@ export type MoodView = {
   dots: number
   /** The dish on the plate (a frame name), or null. */
   plate: string | null
+  /** A "!" over his head: he is startled. */
+  bang: boolean
 }
 
 type Beat = Partial<Pose>
 const hat = (y: number) => ({ x: 0, y })
-const EMPTY = { pot: 'lid', steam: true, bubbles: [], flakes: [], smoke: [], zs: [], stars: [], bubble: 0, dots: 0, plate: null } as const
+const EMPTY = { pot: 'lid', steam: true, bubbles: [], flakes: [], smoke: [], zs: [], stars: [], bubble: 0, dots: 0, plate: null, bang: false } as const
 const view = (pose: Beat, rest: Partial<MoodView> = {}): MoodView => ({ ...EMPTY, ...rest, pose, bubbles: rest.bubbles ?? [], flakes: rest.flakes ?? [], smoke: rest.smoke ?? [], zs: rest.zs ?? [], stars: rest.stars ?? [] })
 /** The sheet's drawing on frame `k` of a loop that starts at `from`. */
 const loop = <T>(s: Sheet<T>, k: number, from = 0): T => sampleSheet(s, k - from)
@@ -231,6 +233,35 @@ const sleep = (k: number): MoodView => {
     .map(({ age }) => ({ x: 52 - Math.floor(age / 6), y: 16 - Math.floor(age / 5), size: age < 36 ? ('small' as const) : ('big' as const) }))
   return view(loop(SLEEPING, k, SLEEP_FROM), { steam: false, zs })
 }
+
+// ---------------------------------------------------------------- waking up, and saying hello
+
+export const WAKE_FRAMES = 16
+export const GREET_FRAMES = 36
+
+/** Startled awake: a jump with his arms up, the hat left floating, a landing in a squash, a settle. A "!" for ten frames. */
+const WAKE = sheet<Beat>(
+  [{ eyes: 'open', body: 'stretch', lift: 2, hat: hat(-2) }, 1],
+  [{ eyes: 'open', body: 'stretch', lift: 4, arms: 'up', hat: hat(-4) }, 1],
+  [{ eyes: 'open', body: 'stretch', lift: 6, arms: 'up', hat: hat(-4) }, 3],
+  [{ eyes: 'open', body: 'neutral', lift: 4, arms: 'up', hat: hat(-2) }, 2],
+  [{ eyes: 'open', body: 'stretch', lift: 2, hat: hat(-4) }, 1],
+  [{ eyes: 'open', body: 'squash', hat: hat(1) }, 2],
+  [{ eyes: 'open', body: 'neutral', hat: hat(-2) }, 2],
+  [{ eyes: 'open', body: 'neutral', hat: hat(1) }, 1],
+  [{ eyes: 'open', body: 'neutral', hat: hat(0) }, 3],
+)
+export const wakeAt = (k: number): MoodView => view(once(WAKE, k), { bang: k < 10 })
+
+/** Hello: the arms up and down on fours, happy while they are up, and the hat floating with each wave. */
+const GREET = sheet<Beat>(
+  ...Array.from({ length: 4 }, () => [
+    [{ arms: 'up', eyes: 'happy', hat: hat(-2) }, 4],
+    [{ arms: 'down', eyes: 'happy', hat: hat(0) }, 4],
+  ] as const).flat(),
+  [{ arms: 'down', eyes: 'open', hat: hat(0) }, 4],
+)
+export const greetAt = (k: number): MoodView => view(once(GREET, k))
 
 // ----------------------------------------------------------------
 

@@ -285,3 +285,11 @@ zzzzzz
 ..x.
 xxx.
 xxx.
+
+# A "!" over his head when he is startled awake, in an alarm red of its own: two blocks, a gap, one.
+@frame bang
+@scale 2
+%
+%
+.
+%
