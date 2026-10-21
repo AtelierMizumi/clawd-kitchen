@@ -218,7 +218,7 @@ loop:
   Clawd that shrinks as he lifts off, steam over the pan). Props are drawn in 2x2 blocks (`@scale 2`) and `@shade` lights
   the top edge and darkens the bottom edge of each block, so a cell keeps two colours. The hat has a bright top,
   pleats, a shaded underside and a two-tone band. Clawd himself stays on model and flat.
-- Not built: ingredient change (the pile wraps instead), board dip, body smears, narrow-terminal crop.
+- Built later (wave 1, `2026-10-21-wave1-polish-design.md`): the ingredient change, the board giving under the blow, the narrow-terminal crop. Still not built: body smears.
 
 ## The moods of the turn (v3)
 
