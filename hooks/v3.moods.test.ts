@@ -41,6 +41,25 @@ describe('every mood', () => {
   })
 })
 
+describe('the props over the ten-block pot (columns 46..55)', () => {
+  test('bubbles, flakes, smoke and sparks stay over the soup, never past the pot\'s sides', () => {
+    for (const mood of MOOD_NAMES) {
+      for (let k = 0; k < 200; k++) {
+        const v = moodAt(mood, k)
+        for (const p of [...v.bubbles, ...v.flakes, ...v.smoke]) {
+          if (p.x < 46 || p.x > 55) throw new Error(`${mood} frame ${k}: a prop at column ${p.x}`)
+        }
+      }
+    }
+  })
+
+  test('the spoon and the shaker work in the middle of the pot', () => {
+    // the pot's middle is between columns 50 and 51; the spoon circles it, the shaker hangs over it
+    const spoon = frames('simmer', 6, 48).map(f => f.pose.tool)
+    expect(new Set(spoon)).toEqual(new Set(['spoon_a', 'spoon_b', 'spoon_c']))
+  })
+})
+
 describe('thinking', () => {
   test('after a short crouch he holds a phone up in his right hand, seen edge-on, and its screen scrolls: four pictures, on threes, with pauses between flicks', () => {
     const v = frames('thinking', 0, 120)

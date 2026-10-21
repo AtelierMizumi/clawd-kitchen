@@ -92,7 +92,7 @@ const thinking = (k: number): MoodView => {
 const bubbles = (t: number, cycle: number, rise: number, pop: number, phases: readonly number[]) =>
   phases.flatMap((phase, i) => {
     const c = (t + phase) % cycle
-    const col = [47, 49, 51][i]! + (Math.floor((t + phase) / cycle) % 3 === 1 ? 1 : 0)
+    const col = [48, 50, 52][i]! + (Math.floor((t + phase) / cycle) % 3 === 1 ? 1 : 0)
     if (c < rise) return [{ x: col, y: 8, popping: false }]
     if (c < rise + pop) return [{ x: col, y: 8, popping: true }]
     return []
@@ -120,7 +120,7 @@ const STIR_FROM = 4
 const SPOON_FAST = sheet<Pose['tool']>(['spoon_a', 2], ['spoon_b', 2], ['spoon_c', 2], ['spoon_b', 2])
 /** Leaning into it: up on the near side, down on the far side, the hat pressed as he comes up and floating as he drops. */
 const STIR_BODY = sheet<Beat>([{ body: 'neutral', hat: hat(1) }, 1], [{ body: 'neutral', hat: hat(0) }, 3], [{ body: 'squash', hat: hat(-2) }, 4])
-const SPARKS: readonly Spot[] = [{ x: 46, y: 8 }, { x: 53, y: 8 }, { x: 47, y: 7 }, { x: 52, y: 7 }]
+const SPARKS: readonly Spot[] = [{ x: 46, y: 8 }, { x: 55, y: 8 }, { x: 47, y: 7 }, { x: 54, y: 7 }]
 
 const stir = (k: number): MoodView => {
   if (k < STIR_FROM) {
@@ -146,7 +146,7 @@ const SHAKES = sheet<Beat>(
   [{ tool: 'shaker_hold', body: 'neutral', eyes: 'happy', hat: hat(-2) }, 4], [{ tool: 'shaker_hold', body: 'neutral', eyes: 'happy', hat: hat(0) }, 16],
 )
 const SEASON_UPS = [4, 8, 12, 16] // the frames the can is jerked up, and the flakes fly
-const FLAKES: readonly { x: number; kind: 'e' | 'y' | 'l' }[] = [{ x: 48, kind: 'e' }, { x: 49, kind: 'y' }, { x: 50, kind: 'l' }]
+const FLAKES: readonly { x: number; kind: 'e' | 'y' | 'l' }[] = [{ x: 49, kind: 'e' }, { x: 50, kind: 'y' }, { x: 51, kind: 'l' }]
 
 const season = (k: number): MoodView => {
   const flakes = SEASON_UPS.flatMap(b => {
@@ -199,7 +199,7 @@ const FAN = times<Pose['arms']>(7, [['down', 6], ['up', 6]])
 
 const smoke = (k: number): MoodView => {
   // Plumes of 12 frames, out of step: small as they leave the pot, big as they rise.
-  const plumes = [47, 49, 51].map((x, i) => {
+  const plumes = [48, 50, 52].map((x, i) => {
     const r = Math.floor(((k + i * 4) % 12) / 2)
     return { x, y: 8 - r, size: r < 2 ? ('small' as const) : ('big' as const) }
   })

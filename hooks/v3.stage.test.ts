@@ -262,3 +262,21 @@ describe('the moods on the stage', () => {
     expect(later.px.filter(v => v === SCREEN).length).toBeGreaterThan(0)
   })
 })
+
+describe('the ten-block pot', () => {
+  const wide = (frame: keyof typeof V3.frames) => V3.frames[frame].width
+  test('its body, lid and soup are twenty pixels wide', () => {
+    for (const f of ['pot_body', 'pot_lid', 'soup', 'soup_burnt'] as const) expect([f, wide(f)]).toEqual([f, 20])
+  })
+
+  test('the spoon\'s bowl is over the soup while he stirs: columns 47..54', () => {
+    const STEEL = 0xd5dee8
+    const xs = (f: number) => {
+      const c = stageCanvas(ms(f), createTyping(), { mood: 'simmer', moodSince: 0 })
+      const out: number[] = []
+      for (let y = 18; y < 22; y++) for (let x = 0; x < c.width; x++) if (px(c, x, y) === STEEL) out.push(x)
+      return out
+    }
+    for (let f = 6; f < 54; f += 3) for (const x of xs(f)) expect([f, x >= 94 && x <= 109]).toEqual([f, true])
+  })
+})

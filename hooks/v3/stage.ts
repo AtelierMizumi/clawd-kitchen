@@ -33,7 +33,7 @@ const STOVE: readonly [number, number] = [44, 12]
 const POT: readonly [number, number] = [46, 10]
 const WINDOW: readonly [number, number] = [46, 1]
 /** The columns the three puffs of steam rise from, on the row above the pot's lid. */
-const STEAM_COLS = [47, 49, 51] as const
+const STEAM_COLS = [48, 50, 52] as const
 const STEAM_ROW = 7
 const SPARK: readonly [number, number] = [21, 9]
 /** The slice leaves the food's end under the blade: a block above it. */

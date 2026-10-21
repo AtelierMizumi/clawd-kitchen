@@ -121,29 +121,29 @@ TTTTTTTTTTTTTTTTT
 ssNssssNNNNNssNss
 sOOOOOOOOOOOOOOOs
 
-# The pot on the left burner. The body is two blocks (rim ears and all); the lid is two more on top, with a knob; the
+# The pot on the left burner, ten blocks wide (columns 46..55). The body is two blocks (rim ears and all); the lid is two more on top, with a knob; the
 # soup is one block between them when the lid is off or lifted, a darker one when it has burnt.
 @frame pot_body
 @scale 2
 @shade Aa
-AaaaaaaA
-aaaaaaaa
+AaaaaaaaaA
+aaaaaaaaaa
 
 @frame pot_lid
 @scale 2
 @shade AN
-...NN...
-.AAAAAA.
+....NN....
+.AAAAAAAA.
 
 @frame soup
 @scale 2
 @shade LD
-.LDLLDL.
+.LDLLDLDL.
 
 @frame soup_burnt
 @scale 2
 @shade C
-.CCCCCC.
+.CCCCCCCC.
 
 # A bubble in the soup, and where it pops.
 @frame bubble

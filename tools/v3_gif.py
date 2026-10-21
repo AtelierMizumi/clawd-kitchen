@@ -19,11 +19,13 @@ import os
 
 CROP = tuple(int(v) for v in os.environ.get('V3_CROP', '0,54,480,288').split(','))  # default: columns 0..48 (the table and Clawd), rows 3 to the floor
 PER_ROW = 4
+# How TypeScript is run: `pnpm dlx` by default; set V3_TSX (for example "node --import file:///path/to/tsx/dist/loader.mjs") where tsx cannot open its socket or pnpm's cache is read-only.
+RUNNER = os.environ.get('V3_TSX', 'pnpm dlx tsx@4.19.2').split()
 
 
 def frames(numbers):
     times = [str(round(n * 1000 / 24 + 1)) for n in numbers]
-    raw = subprocess.run(["pnpm", "dlx", "tsx@4.19.2", "tools/v3_stage.ts", *times], cwd=gif.ROOT, check=True, capture_output=True, text=True).stdout
+    raw = subprocess.run([*RUNNER, "tools/v3_stage.ts", *times], cwd=gif.ROOT, check=True, capture_output=True, text=True).stdout
     return [gif.render(s).crop(CROP) for s in json.loads(raw)]
 
 
