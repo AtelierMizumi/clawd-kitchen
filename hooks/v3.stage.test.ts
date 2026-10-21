@@ -6,7 +6,7 @@ import { V3 } from './gen/v3'
 import { overColoured } from './lib/raster'
 import { ask, leave, createTyping, PULL_FRAMES, LEAVE_FRAMES, viewAt } from './v3/chop'
 import type { Typing } from './v3/chop'
-import { idleAt } from './v3/idle'
+import { fidgetAt, idleAt } from './v3/idle'
 import { MOOD_NAMES } from './v3/moods'
 import type { MoodName } from './v3/moods'
 import { COLUMNS, ROWS, blinkAt, pace, stageCanvas, stageCells } from './v3/stage'
@@ -366,5 +366,35 @@ describe('the board giving under the blow, on the stage', () => {
     const start = WORK + 40
     expect(JSON.stringify(stageCanvas(ms(start + 10), s).px.slice(26 * 160, 30 * 160))).toContain(String(TABLE_TOP))
     expect(px(stageCanvas(ms(start + 10), s), 2 * 11, 26)).toBe(TABLE_TOP)
+  })
+})
+
+describe('taste and whistle on the stage', () => {
+  const frames = (n: number) => Array.from({ length: n }, (_, f) => f)
+  const NOTE = colour('note', 0)
+  const SOUP2 = colour('soup', 0)
+  const of = (name: string) => frames(1080).filter(f => fidgetAt(f)?.name === name)
+
+  test('while he tastes the lid is off and the soup shows; at other times it is not', () => {
+    const tasting = new Set(of('taste'))
+    for (const f of frames(1080).filter(f => f % 7 === 0)) {
+      expect([f, count(stageCanvas(ms(f)), v => v === SOUP2) > 0]).toEqual([f, tasting.has(f)])
+    }
+  })
+
+  test('while he whistles notes float up over the bare wall beside him; at other times there are none', () => {
+    const whistling = new Set(of('whistle'))
+    for (const f of frames(1080).filter(f => f % 5 === 0)) {
+      expect([f, count(stageCanvas(ms(f)), v => v === NOTE, 0, 0, 120, 32) > 0]).toEqual([f, whistling.has(f)])
+    }
+  })
+
+  test('the whole 1080-frame loop keeps every cell to two colours', () => {
+    const bad: string[] = []
+    for (const f of frames(1080)) {
+      const over = overColoured(stageCanvas(ms(f)))
+      if (over.length > 0) bad.push(`frame ${f}: cell ${over[0]!.col},${over[0]!.row}`)
+    }
+    expect(bad.slice(0, 5)).toEqual([])
   })
 })

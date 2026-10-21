@@ -135,3 +135,36 @@ describe('on the grid', () => {
     expect(bad.slice(0, 5)).toEqual([])
   })
 })
+
+describe('taste and whistle', () => {
+  const of = (name: string) => frames(IDLE_LOOP_FRAMES).filter(f => fidgetAt(f)?.name === name)
+
+  test('the loop is 1080 frames: the breath and the blink divide it', () => {
+    expect(IDLE_LOOP_FRAMES).toBe(1080)
+    expect(FIDGETS).toContain('taste')
+    expect(FIDGETS).toContain('whistle')
+  })
+
+  test('a fidget knows how far into itself it is', () => {
+    const start = of('taste')[0]!
+    expect(fidgetAt(start)?.age).toBe(0)
+    expect(fidgetAt(start + 5)?.age).toBe(5)
+  })
+
+  test('taste: the spoon is in his hand, he stirs, is delighted, winks, and puts it away', () => {
+    const v = of('taste').map(f => idleAt(f))
+    expect(new Set(v.map(p => p.tool))).toEqual(new Set(['spoon_a', 'spoon_b', 'spoon_c']))
+    expect(v.some(p => p.eyes === 'happy')).toBe(true)
+    expect(v.some(p => p.eyes === 'wink')).toBe(true)
+    expect(v[v.length - 1]!.tool).toBe('spoon_a')
+    expect(idleAt(of('taste').pop()! + 1).tool).toBeNull()
+  })
+
+  test('whistle: happy eyes all through, the hat floating up and pressed down in time', () => {
+    const v = of('whistle').map(f => idleAt(f))
+    expect(v.length).toBeGreaterThan(24)
+    expect(v.every(p => p.eyes === 'happy')).toBe(true)
+    expect(v.some(p => p.hat.y < 0)).toBe(true)
+    expect(v.some(p => p.hat.y > 0)).toBe(true)
+  })
+})

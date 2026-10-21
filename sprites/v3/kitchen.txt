@@ -277,3 +277,11 @@ zzzzzz
 ..z...
 .z....
 zzzzzz
+
+# A music note for the whistle, four pixels by five; pixels, free of the grid (nothing else is near them).
+@frame note
+..xx
+..x.
+..x.
+xxx.
+xxx.

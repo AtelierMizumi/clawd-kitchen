@@ -9,7 +9,7 @@ import type { Canvas, Sprite } from '../lib/raster'
 import { drawClawd, pose } from './clawd'
 import { LEAVE_FRAMES, PILE_SIZE, createTyping, viewAt } from './chop'
 import type { Typing, View } from './chop'
-import { blinkAt, breathAt, idleAt } from './idle'
+import { blinkAt, breathAt, fidgetAt, idleAt } from './idle'
 import { MOOD_NAMES, moodAt } from './moods'
 import type { MoodName } from './moods'
 import { frameAt } from './time'
@@ -118,7 +118,10 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
   blit(c, 'window', WINDOW[0], WINDOW[1])
   blit(c, 'shelf', SHELF[0], SHELF[1])
   blit(c, 'stove', STOVE[0], STOVE[1])
-  const potState = mood?.pot ?? 'lid'
+  // After a leave, or a mood, he starts his idling afresh, so he does not begin in the middle of a fidget.
+  const idleStart = Math.max(leaveEnd, scene.mood === 'idle' || scene.mood === 'typing' ? frameAt(scene.moodSince ?? 0) : 0)
+  const fidget = mood === null && view.pose === null ? fidgetAt(f - idleStart) : null
+  const potState = mood?.pot ?? (fidget?.name === 'taste' ? 'open' : 'lid')
   blit(c, 'pot_body', POT[0], POT[1])
   if (potState === 'lid') blit(c, 'pot_lid', POT[0], POT[1] - 2)
   else blit(c, potState === 'open' ? 'soup' : 'soup_burnt', POT[0], POT[1] - 1)
@@ -157,14 +160,18 @@ export const stageCanvas = (ms: number, typing: Typing = createTyping(), scene: 
     blitPx(c, `slice_${ingredientOfBatch(batch)}`, tx + pc * BLOCK, ty + pr * BLOCK)
   }
 
-  // After a leave, or a mood, he starts his idling afresh, so he does not begin in the middle of a fidget.
-  const idleStart = Math.max(leaveEnd, scene.mood === 'idle' || scene.mood === 'typing' ? frameAt(scene.moodSince ?? 0) : 0)
   const p = mood ? pose(mood.pose) : clawdPose(view, f, idleStart)
   // His shadow on the floor shrinks as he lifts off it.
   const [shadow, half] = (p.lift >= 5 ? ['shadow_small', 5] : p.lift >= 2 ? ['shadow_mid', 9] : ['shadow_wide', 13]) as [string, number]
   blitPx(c, shadow, CLAWD_X + p.dx - half, GROUND)
   drawClawd(c, CLAWD_X, GROUND, p)
 
+  if (fidget?.name === 'whistle') {
+    // Two notes float up and left over the bare wall, a dozen frames apart, wavering a pixel.
+    for (const age of [fidget.age, fidget.age - 12]) {
+      if (age >= 0 && age < 24) blitPx(c, 'note', 56 - Math.floor(age / 4) + ((age >> 1) & 1), 16 - Math.floor(age / 2))
+    }
+  }
   if (mood) {
     if (mood.bubble >= 1) blit(c, 'tail_small', TAIL_SMALL[0], TAIL_SMALL[1])
     if (mood.bubble >= 2) blit(c, 'tail_big', TAIL_BIG[0], TAIL_BIG[1])
