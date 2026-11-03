@@ -1,5 +1,10 @@
 # clawd-kitchen
 
+[![CI](https://github.com/AtelierMizumi/clawd-kitchen/actions/workflows/ci.yml/badge.svg)](https://github.com/AtelierMizumi/clawd-kitchen/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg?logo=typescript)](https://www.typescriptlang.org/)
+[![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg?logo=python)](https://python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 A small pixel-art kitchen that lives above your Claude Code prompt. Clawd, the
 orange Claude Code mascot (drawn exactly as Claude Code draws him in its header, at
 twice the size), stands between a prep table and a stove, in a chef hat: breathing,
